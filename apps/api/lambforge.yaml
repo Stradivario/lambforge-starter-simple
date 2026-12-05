@@ -1,0 +1,91 @@
+# =============================================================================
+# Lambda `api` - the WHOLE GraphQL API in one lambda: queries, mutations and
+# subscriptions (WebSocket at /subscriptions), public, no gateway. Each
+# request proves itself with its own Firebase ID token.
+# Deploy: `npm run deploy` at the repo root (or `npx nx deploy api`).
+# Bigger later? skill `grow` - a gateway, an app per domain, NATS.
+# =============================================================================
+
+function:
+  name: api
+  route: api
+  file: ./src/main.ts
+  script: build.sh
+  package: package.json
+  configs: []
+  # Secret `environment` (create it once, values on the dashboard's Secrets
+  # page): SERVICE_KEY (the scheduler's), and optionally FIREBASE_PROJECT_ID,
+  # PLATFORM_ADMIN_EMAIL, MONGO_URI (MongoDB Atlas or the MongoDB plugin -
+  # without it data is kept in memory and lost on restart)
+  # (docs/features/deployment.md). Changing a value restarts
+  # the lambda - no redeploy needed. `envSecrets` copies its keys into
+  # process.env BEFORE the bundle loads (src/app/base/constants.ts and
+  # src/app/auth/auth.config.ts read them at import).
+  secrets: ['environment']
+  envSecrets: ['environment']
+  env: nodejs-graphql
+  # Public: browsers call it directly - each request (and each WebSocket)
+  # proves itself with its own Firebase token; no gateway in front.
+  network: ['public']
+  # GET = introspection, OPTIONS = CORS preflight. A WebSocket upgrade is an
+  # HTTP GET.
+  method: ['GET', 'POST', 'OPTIONS']
+  uploadAsZip: true
+  scaleOptions:
+    # Sized for the Free plan (3 pods, 500m CPU / 512Mi requested in all):
+    # api, mcp and web are always on; the scheduler scales to zero.
+    minCpu: 50
+    maxCpu: 500
+    minMemory: 96
+    maxMemory: 256
+    # ONE replica: live events go through process memory (PUBSUB=memory).
+    # More replicas need PUBSUB=nats + the NATS plugin first (skill `grow`).
+    minScale: 1
+    maxScale: 1
+    targetCpu: 90
+    executorType: newdeploy
+    # WebSockets are long-lived.
+    idleTimeout: 300
+    concurrency: 500
+    functionTimeout: 60
+    specializationTimeout: 120
+
+environment:
+  name: nodejs-graphql
+  image: rxdi/fission-nodejs-graphql:0.0.103
+  builder: rxdi/fission-node-builder:1.0.10
+  poolSize: 0
+  minCpu: 0
+  maxCpu: 0
+  minMemory: 0
+  maxMemory: 0
+  region: EU_CENTRAL
+
+options:
+  bundler:
+    watch: ['src']
+    outfile: 'dist/main.js'
+    bundle: true
+    minify: false
+    target: node24
+    # Shipped by the runtime image - a second bundled copy breaks decorators
+    # and DI. Everything else (mongodb, jose, @gapi/ac, @starter/shared) is
+    # bundled into the archive.
+    external:
+      - '@gapi/core'
+      - '@rxdi/core'
+      - '@rxdi/graphql'
+      - '@rxdi/graphql-pubsub'
+      - '@rxdi/graphql-rabbitmq-subscriptions'
+      - '@rxdi/hapi'
+      - '@rxdi/nats'
+      - '@rxdi/rabbitmq-pubsub'
+      - '@hapi/hapi'
+      - '@hapi/boom'
+      - '@hapi/inert'
+      - '@abraham/reflection'
+      - 'graphql'
+      - 'graphql-subscriptions'
+      - 'subscriptions-transport-ws'
+      - 'reflect-metadata'
+      - 'rxjs'

@@ -1,0 +1,12 @@
+fragment TodoFragment on Todo {
+  id
+  title
+  notes
+  priority
+  dueDate
+  done
+  doneAt
+  overdue
+  createdAt
+  updatedAt
+}

@@ -1,0 +1,48 @@
+import { Module } from '@rxdi/core';
+import { RouterModule } from '@rxdi/router';
+
+import { PATHS } from '@core/navigation';
+
+import { AppComponent } from './app.component';
+import { CoreModule } from './core/core.module';
+import { SharedModule } from './shared/shared.module';
+
+/**
+ * THE route table (@rxdi/router). A feature = a route folder, lazy:
+ * `children: () => import()` for a feature module with its own
+ * `RouterModule.forChild`, `action: () => import()` for one component.
+ *
+ * Paths come from `PATHS` (core/navigation - the sidebar reads the same
+ * list), and a page that is not for everyone says so HERE with a guard
+ * (`canActivate`).
+ *
+ * A new route: `PAGES` / `PATHS` in core/navigation, a line here, and the
+ * folder in `features` of eslint.config.mjs.
+ */
+@Module({
+  imports: [
+    CoreModule,
+    SharedModule,
+    RouterModule.forRoot(
+      [
+        {
+          path: PATHS.todos,
+          children: () => import('./todos/todos.module'),
+        },
+        {
+          path: PATHS.welcome,
+          component: 'welcome-page',
+          action: () => import('./welcome/welcome-page.component'),
+        },
+        {
+          path: '(.*)',
+          component: 'not-found-page',
+          action: () => import('./not-found/not-found.component'),
+        },
+      ],
+      { log: false },
+    ),
+  ],
+  bootstrap: [AppComponent],
+})
+export class AppModule {}

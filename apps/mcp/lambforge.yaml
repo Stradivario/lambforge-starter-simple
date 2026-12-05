@@ -1,0 +1,96 @@
+# =============================================================================
+# The MCP server - the product as TOOLS for an AI assistant. No source code:
+# this file is the whole lambda. The runtime (Apollo MCP Server) introspects
+# the `api` lambda at pod start and turns each operation below into one tool.
+#
+#   tool name   = the operation name (a verb an agent can pick from a list)
+#   tool input  = the operation's variables
+#   tool docs   = the descriptions in the API schema (apps/api/src/app/**/*.types.ts
+#                 and the controllers) - write those for an agent to read
+#
+# WHO THE AGENT IS: the caller's `Authorization` header is forwarded to the
+# API, so the assistant acts as the signed-in person and can do exactly
+# what that person can. This lambda holds no secret.
+#
+# THIS FILE IS NOT THE SECURITY BOUNDARY: the built-in `execute` tool runs any
+# operation of the graph. What an assistant must never do is refused in the
+# API itself: a service checks `user.via === 'mcp'` (the runtime stamps
+# `x-lambforge-via: mcp` on every upstream request) and answers "people only"
+# (`error.people-only` - skill `mcp-server`).
+#
+# After a schema change: `npm run deploy -- mcp` (the schema is read at pod
+# start). Connect a client: docs/features/assistant.md, skill `mcp-server`.
+# =============================================================================
+function:
+  name: mcp
+  route: mcp
+  # GET = the server-to-client stream, POST = client-to-server. Both required.
+  method: ['GET', 'POST', 'OPTIONS']
+  network: ['public']
+  env: nodejs-graphql-mcp
+
+  mcp: true
+  # The GraphQL lambda of this project whose schema becomes the tools.
+  # ASSUMPTION: the platform docs name a FEDERATION lambda here; whether a
+  # plain GraphQL lambda (`api`) is accepted is unverified - see
+  # docs/features/assistant.md.
+  mcpGraph: api
+
+  # The reader's language reaches the API (refusals are answered in it).
+  mcpForwardHeaders:
+    - name: x-lang
+
+  mcpOperations:
+    # --- start here ---
+    - query: |
+        query GetMe {
+          me { viewer { id email name role } firstSeenAt }
+        }
+
+    # --- todos (the example domain: replace with your own tools) ---
+    - query: |
+        query ListTodos($openOnly: Boolean) {
+          todos(openOnly: $openOnly) {
+            id title notes priority dueDate done doneAt overdue
+          }
+        }
+    - mutation: |
+        mutation CreateTodo($input: TodoInput!) {
+          createTodo(input: $input) { id title priority dueDate done }
+        }
+    - mutation: |
+        mutation UpdateTodo($id: String!, $input: TodoUpdateInput!) {
+          updateTodo(id: $id, input: $input) { id title priority dueDate done }
+        }
+    - mutation: |
+        mutation SetTodoDone($id: String!, $done: Boolean!) {
+          setTodoDone(id: $id, done: $done) { id title done doneAt }
+        }
+
+
+  scaleOptions:
+    executorType: newdeploy
+    # MCP sessions are long-lived: always warm (the platform's rule). On the
+    # Free plan (3 pods) that is api + mcp + web - see deployment.md.
+    minScale: 1
+    maxScale: 1
+    targetCpu: 75
+    minCpu: 50
+    maxCpu: 500
+    minMemory: 96
+    maxMemory: 512
+    concurrency: 1
+    functionTimeout: 120
+    idleTimeout: 120
+    specializationTimeout: 120
+
+environment:
+  name: nodejs-graphql-mcp
+  image: rxdi/fission-nodejs-graphql-mcp:0.0.10
+  builder: rxdi/fission-node-builder:1.0.10
+  poolSize: 0
+  minCpu: 0
+  maxCpu: 0
+  minMemory: 0
+  maxMemory: 0
+  region: EU_CENTRAL

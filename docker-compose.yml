@@ -1,0 +1,15 @@
+# Optional local services. Nothing here is needed to run the app: data is
+# kept in memory and live events stay in the one process by default.
+#   npm run infra:mongo   MongoDB on :27017 (then MONGO_URI in apps/api/.env)
+#   npm run infra:down    stop it
+services:
+  mongo:
+    image: mongo:7
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
+
+volumes:
+  mongo-data:

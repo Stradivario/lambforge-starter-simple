@@ -1,0 +1,71 @@
+# =============================================================================
+# The scheduler - a scale-to-zero cron lambda (skill `cron-function`). The
+# time trigger below is the ONLY clock of the app: once a day it calls
+# `runDailyJobs` on the API at its public URL, proving itself with the
+# service key of the `environment` secret (SERVICE_KEY). The API turns that
+# key into the SYSTEM caller, which may run the daily jobs and nothing else.
+#
+# The work happens in the API (apps/api/src/app/todos/todos.jobs.ts) and is
+# idempotent, so a retried or repeated run is safe. A new recurring job: a
+# method there, called from `runDailyJobs` - never a timer inside the API.
+# Secret `environment`: API_URL (https://functions.lambforge.com/<projectId>/api)
+# and SERVICE_KEY.
+# =============================================================================
+function:
+  name: scheduler
+  route: scheduler
+  file: ./src/main.ts
+  script: build.sh
+  package: package.json
+  params: []
+  configs: []
+  # API_URL and SERVICE_KEY. Read with context.getSecret('environment').
+  secrets: ['environment']
+  env: nodejs
+  # Nothing calls it from outside: the trigger does.
+  network: ['private']
+  method: ['GET', 'POST', 'OPTIONS']
+  uploadAsZip: true
+  scaleOptions:
+    minCpu: 10
+    maxCpu: 200
+    minMemory: 32
+    maxMemory: 128
+    # A pod starts for the run and is reaped after idleTimeout.
+    minScale: 0
+    # Two runs must never overlap.
+    maxScale: 1
+    targetCpu: 80
+    executorType: newdeploy
+    idleTimeout: 60
+    concurrency: 1
+    # The API does the work while this waits for its answer: a big cleanup
+    # must fit.
+    functionTimeout: 300
+    specializationTimeout: 120
+
+# 05:00 UTC, once a day - a quiet hour. Keep this block equal to production - a deploy replaces
+# the live trigger when name or cron differ.
+triggers:
+  time:
+    triggerName: daily
+    cron: '0 5 * * *'
+
+environment:
+  name: nodejs
+  image: rxdi/fission-node:0.0.21
+  builder: rxdi/fission-node-builder:1.0.10
+  poolSize: 0
+  minCpu: 0
+  maxCpu: 0
+  minMemory: 0
+  maxMemory: 0
+  region: EU_CENTRAL
+
+options:
+  bundler:
+    watch: ['src']
+    outfile: 'index.js'
+    bundle: true
+    minify: false
+    target: node24

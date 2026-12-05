@@ -1,0 +1,34 @@
+{
+  "name": "@starter/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Lambda `api` - the whole GraphQL API in one lambda: queries, mutations and subscriptions, public, no gateway.",
+  "main": "index.js",
+  "scripts": {
+    "start": "npx dotenv -e .env -- npx gcli start",
+    "build": "npx gcli build && cp dist/main.js index.js",
+    "build:e2e": "npx gcli build --outfile dist/main.js",
+    "lint": "npx eslint ./src ./e2e",
+    "lint-fix": "npx eslint ./src ./e2e --fix",
+    "typecheck": "npx tsc -p tsconfig.json --noEmit",
+    "test": "npx jest",
+    "e2e": "npm run build:e2e && npx jest -c jest.e2e.config.cjs",
+    "introspect": "npx gapi schema introspect --collect-types",
+    "deploy": "npm run build && npx gcli lambda:update"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@gapi/ac": "^1.8.261",
+    "@gapi/core": "^1.8.294",
+    "@rxdi/altair": "^0.7.264",
+    "@rxdi/graphql-pubsub": "^0.7.264",
+    "@rxdi/nats": "^0.7.264",
+    "@starter/shared": "*",
+    "jose": "^5.10.0",
+    "mongodb": "^7.1.0",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "dotenv-cli": "^11.0.0"
+  }
+}
