@@ -34,8 +34,10 @@ function:
     # Client-side routing: unmatched paths serve index.html.
     spa: true
     # Parcel puts content-hashed files next to index.html, not under /assets/:
-    # keep index.html fresh and let the hashed names change with each build.
-    indexCacheControl: 'public, max-age=60, stale-while-revalidate=86400'
+    # let the hashed names change with each build, and ask for index.html on
+    # every visit (304 when unchanged): with stale-while-revalidate the browser
+    # opened the page of the last deploy, which speaks to the API of today.
+    indexCacheControl: 'no-cache'
     headers:
       X-Content-Type-Options: nosniff
       Referrer-Policy: strict-origin-when-cross-origin
