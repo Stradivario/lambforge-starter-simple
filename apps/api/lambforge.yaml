@@ -53,7 +53,7 @@ function:
 environment:
   name: nodejs-graphql
   image: rxdi/fission-nodejs-graphql:0.0.103
-  builder: rxdi/fission-node-builder:1.0.10
+  builder: rxdi/fission-node-builder:1.0.12
   poolSize: 0
   minCpu: 0
   maxCpu: 0

@@ -57,7 +57,7 @@ function:
 environment:
   name: static-hosting
   image: rxdi/fission-nodejs-static:0.0.8
-  builder: rxdi/fission-node-builder:1.0.10
+  builder: rxdi/fission-node-builder:1.0.12
   poolSize: 0
   minCpu: 0
   maxCpu: 0

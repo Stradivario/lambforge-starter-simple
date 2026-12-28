@@ -87,7 +87,7 @@ function:
 environment:
   name: nodejs-graphql-mcp
   image: rxdi/fission-nodejs-graphql-mcp:0.0.10
-  builder: rxdi/fission-node-builder:1.0.10
+  builder: rxdi/fission-node-builder:1.0.12
   poolSize: 0
   minCpu: 0
   maxCpu: 0

@@ -54,7 +54,7 @@ triggers:
 environment:
   name: nodejs
   image: rxdi/fission-node:0.0.21
-  builder: rxdi/fission-node-builder:1.0.10
+  builder: rxdi/fission-node-builder:1.0.12
   poolSize: 0
   minCpu: 0
   maxCpu: 0
